@@ -1,6 +1,13 @@
 
 try-import ../.bazelrc
 try-import ../ci.bazelrc
+# Databricks devcontainer: root .bazelrc pulls in user.bazelrc via
+# `try-import %workspace%/user.bazelrc`, but %workspace% resolves to this docs/
+# workspace (not the repo root) when building from here, so that import misses.
+# Import the repo-root user.bazelrc explicitly with a relative path so the
+# Databricks JVM truststore (github.com TLS) and the default `--config=clang`
+# (hermetic LLVM toolchain, no system gcc) reach the docs build. try-import
+# no-ops on machines without user.bazelrc, so this is safe upstream.
 try-import ../user.bazelrc
 
 common --@proxy-wasm-cpp-host//bazel:engine=disabled

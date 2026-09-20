@@ -110,6 +110,14 @@ use_repo(
 
 # Go dependencies extension
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
+# Databricks devcontainer: proxy.golang.org is blocked. Route Go module
+# fetches through the Databricks Go proxy (declarative analog of pip.default).
+go_deps.config(
+    go_env = {
+        "GOPROXY": "https://go-proxy.dev.databricks.com",
+        "GOSUMDB": "off",
+    },
+)
 go_deps.module(
     path = "github.com/planetscale/vtprotobuf",
     sum = "h1:ujRGEVWJEoaxQ+8+HMl8YEpGaDAgohgZxJ5S+d2TTFQ=",

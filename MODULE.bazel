@@ -117,6 +117,7 @@ bazel_dep(name = "yq.bzl", version = "0.4.0")
 bazel_dep(name = "zipkin-api", version = "1.0.0.bcr.1")
 bazel_dep(name = "zlib-ng", version = "2.3.3.bcr.2")
 bazel_dep(name = "zstd", version = "1.5.7.bcr.3")
+bazel_dep(name = "databricks-build", version = "1.0.0.envoy")
 
 ####################################################################################
 # deps: Dev
@@ -416,6 +417,11 @@ use_repo(
 )
 
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+# Databricks devcontainer: pypi.org is blocked. Set the Databricks PyPI mirror as
+# the default index for every pip.parse hub below (rules_python >= 2.0 idiom).
+pip.default(
+    index_url = "https://pypi-proxy.dev.databricks.com/simple",
+)
 pip.parse(
     hub_name = "base_pip3",
     python_version = "3.12",
@@ -454,6 +460,14 @@ register_toolchains(
 )
 
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
+# Databricks devcontainer: proxy.golang.org is blocked. Route Go module
+# fetches through the Databricks Go proxy (declarative analog of pip.default).
+go_deps.config(
+    go_env = {
+        "GOPROXY": "https://go-proxy.dev.databricks.com",
+        "GOSUMDB": "off",
+    },
+)
 go_deps.module(
     path = "github.com/cncf/xds/go",
     sum = "h1:6xNmx7iTtyBRev0+D/Tv1FZd4SCg8axKApyNyRsAt/w=",
@@ -537,9 +551,21 @@ crate.from_cargo(
     name = "envoy_rust_crate_index",
     cargo_lockfile = "//:Cargo.lock",
     lockfile = "//:Cargo.Bazel.envoy.lock",
+    cargo_config = "@databricks-build//:config.toml",
     manifests = ["//:Cargo.toml"],
 )
-use_repo(crate, "envoy_rust_crate_index")
+crate.from_cargo(
+    name = "dynamic_modules_rust_sdk_crate_index",
+    cargo_lockfile = "//:Cargo.lock",
+    lockfile = "//:Cargo.Bazel.dynamic_modules.lock",
+    cargo_config = "@databricks-build//:config.toml",
+    manifests = ["//:Cargo.toml"],
+)
+use_repo(
+    crate,
+    "dynamic_modules_rust_sdk_crate_index",
+    "envoy_rust_crate_index",
+)
 
 wasm_cargo = use_extension("//bazel:extensions.bzl", "wasm_cargo")
 use_repo(

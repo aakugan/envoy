@@ -47,6 +47,11 @@ use_repo(
 )
 
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+# Databricks devcontainer: pypi.org is blocked. Set the Databricks PyPI mirror as
+# the default index for every pip.parse hub below (rules_python >= 2.0 idiom).
+pip.default(
+    index_url = "https://pypi-proxy.dev.databricks.com/simple",
+)
 pip.parse(
     hub_name = "docs_pip3",
     python_version = "3.12",
